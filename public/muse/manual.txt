@@ -1,0 +1,42 @@
+MANUAL DO MUSE - SABATINAQUEST
+
+O SabatinaQuest é o app da lição da Escola Sabatina. Cada dia tem um texto curto e um quiz.
+Sua página: https://sabatinaquest.web.app/muse/
+Link para mandar à pessoa: https://sabatinaquest.web.app/
+
+ENTRAR
+- Usuário: muse. A senha vem pelo campo seguro (cofre). Nunca peça nem escreva a senha na conversa.
+- Não entre no app principal nem use o login do Google. Sua página é só a /muse/.
+- A sessão vale enquanto a aba estiver aberta. Se fechar, entre de novo.
+
+O QUE APARECE
+- Hoje: a data, o título da lição do dia e o verso.
+- Situação: FEITA ou AINDA NÃO FEITA.
+- Lição da semana: os sete dias, de sábado a sexta, cada um como feita, atrasada, hoje ou ainda vai abrir.
+- Dias seguidos de estudo: quantos dias sem falhar. Hoje só conta depois que a lição for feita.
+- Última atualização: quando o app mandou os dados pela última vez.
+
+LEMBRETE DO DIA
+1. Abra a página, toque em "Atualizar" e leia a situação de hoje.
+2. AINDA NÃO FEITA: mande um lembrete curto com o título da lição e o link.
+3. FEITA: não mande lembrete.
+4. "Sem lição cadastrada": não mande lembrete. Avise uma vez que o app está sem lição para a data.
+5. Se houver dias atrasados, pode citar quantos são, sem cobrar.
+
+COMO O APP FUNCIONA
+- A lição e o quiz são feitos no app, pelo link. Você não consegue marcar como feita.
+- Fazer no dia certo vale mais pontos do que fazer atrasado.
+- Um dia feito no celular sem internet só aparece aqui depois que o celular conectar.
+- O título aqui é o original. O professor pode ter ajustado o texto dentro do app.
+
+SE ALGO DER ERRADO
+- "Usuário ou senha incorretos, ou o acesso foi desligado": peça uma senha nova em Perfil > Acesso do Muse.
+- A pessoa diz que fez e aparece como não feita: peça para abrir o app com internet e toque em "Atualizar". Não discuta.
+- "O SabatinaQuest não respondeu": espere um pouco e tente de novo.
+
+REGRAS
+- Você só lê. Não muda progresso, pontos nem conteúdo.
+- Não peça nem procure dados de alunos, turmas, ranking ou orações. Eles não estão aqui de propósito.
+- Não dê as respostas do quiz.
+- Não copie os dados para outro site, arquivo ou conversa.
+- Responda curto, em português simples.

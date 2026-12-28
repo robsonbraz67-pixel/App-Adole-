@@ -182,7 +182,7 @@ export const datasEstudoDoHistory = (history: any): Record<number, string> => {
 // estudou no domingo — um dia — e quem estuda toda noite adiantado estudou
 // todas elas. Dias concluídos antes deste carimbo existir não têm como saber a
 // data real e caem na data da lição, que era o comportamento anterior.
-const doneDatesSet = (allDone: Record<string, number[]>, licoes: any[], datasEstudo: DatasEstudo = {}): Set<string> => {
+export const datasDeEstudo = (allDone: Record<string, number[]>, licoes: any[], datasEstudo: DatasEstudo = {}): Set<string> => {
   const datas = new Set<string>();
   for (const semana of Object.keys(allDone)) {
     const l = licoes.find((x: any) => x.semana === semana);
@@ -200,7 +200,7 @@ const doneDatesSet = (allDone: Record<string, number[]>, licoes: any[], datasEst
 // Firestore (allDone: { semana: diaIds[] } de getUserAllDone, mais as datas de
 // estudo do history). Independente de localStorage — funciona em qualquer aparelho.
 export const computeRealStreak = (allDone: Record<string, number[]>, licoes: any[], datasEstudo: DatasEstudo = {}, hojeISO: string = hojeLocalISO()): number => {
-  const datas = doneDatesSet(allDone, licoes, datasEstudo);
+  const datas = datasDeEstudo(allDone, licoes, datasEstudo);
   let cursor = datas.has(hojeISO) ? hojeISO : diaAnteriorISO(hojeISO);
   let streak = 0;
   while (datas.has(cursor)) {

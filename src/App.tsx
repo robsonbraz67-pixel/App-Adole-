@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { getTrackLessons, loadTrackLessons } from './data';
 import { gs, ss, calcPos, PROG0, playSound, getRecencyMult, aggregateWeekRanking, aggregateSeasonRanking, mergeLiveWeek, buildPairWeekRanking, buildPairSeasonRanking, hojeLocalISO, agoraLocalHora, getDiaId, codigoDoLink, guardarConvitePendente, lerConvitePendente } from './utils';
+import { atualizarMuse } from './acessoMuse';
 import { waitForAuthInit, getProgress, getUser, saveUser, saveProgress, saveStudyNote, mergeProgress, logout, getDayOverride, getActivePair, getPairInvite, listenToWeekProgress, listenToPairRoster, getSeasonProgress, getWeeklyRanking } from './firebase';
 import { Apresentacao } from './Apresentacao';
 import { TelaoAoVivo } from './Telao';
@@ -534,6 +535,9 @@ export default function App() {
         if (unmounted) return;
         // pos é recalculada pela assinatura da semana assim que ela chega
         setProg({ ...p, pos: calcPos(weekRows, j.id, p.xp || 0) });
+        // Dia feito offline, em outro aparelho ou troca de trilha: ao abrir, o
+        // Muse volta a ver o que está no servidor.
+        if (j.isAdmin) atualizarMuse(j.id, j.track || 'teen').catch(console.error);
       }
 
       if (!unmounted) {
@@ -677,6 +681,7 @@ export default function App() {
          const user = await waitForAuthInit();
          if (user) {
             await saveProgress(np, l.semana, jogador.id, jogador.nome, jogador.avatar, l.trimestre, jogador?.track || 'teen', !!jogador.isAdmin, !!jogador.isGuest, !!jogador.isProfessor, jogador.locationId, jogador.turmaId);
+            if (jogador.isAdmin) atualizarMuse(jogador.id, jogador.track || 'teen').catch(console.error);
          }
       } catch(e) {
          console.error("Error updating online progress:", e);

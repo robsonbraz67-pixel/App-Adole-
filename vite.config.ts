@@ -1,7 +1,10 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig, type Plugin} from 'vite';
+import {defineConfig, loadEnv, type Plugin} from 'vite';
+import LICOES_TEEN from './src/lessonsTeen';
+import LICOES_ADULT from './src/lessonsAdult';
+import LICOES_YOUNG from './src/lessonsYoung';
 
 // Identidade do build. No Netlify vem do commit; fora dele, do relógio — o que
 // importa é mudar a cada publicação, para o cliente saber que ficou pra trás.
@@ -31,9 +34,34 @@ const versionFile = (): Plugin => ({
   },
 });
 
-export default defineConfig(() => {
+// Publica dist/muse/dados.json: o que a página do Muse (public/muse) precisa
+// além do resumo — títulos e datas das lições, sem texto nem perguntas, para
+// não entregar resposta de quiz. A config do Firebase é a mesma, pública, que
+// já vai no bundle.
+const dadosDoMuse = (env: Record<string, string>): Plugin => ({
+  name: 'sabatina-muse-dados',
+  apply: 'build',
+  generateBundle() {
+    const esqueleto = (licoes: any[]) => licoes.map(l => ({
+      semana: l.semana,
+      titulo: l.titulo,
+      dias: l.dias.map((d: any) => ({ id: d.id, data: d.data, titulo: d.titulo, verso: d.versiculoChave?.referencia || '' })),
+    }));
+    this.emitFile({
+      type: 'asset',
+      fileName: 'muse/dados.json',
+      source: JSON.stringify({
+        firestore: `https://firestore.googleapis.com/v1/projects/${env.VITE_FB_PROJECT_ID}/databases/${env.VITE_FB_FIRESTORE_DB}/documents`,
+        apiKey: env.VITE_FB_API_KEY,
+        trilhas: { teen: esqueleto(LICOES_TEEN), adult: esqueleto(LICOES_ADULT), youngAdult: esqueleto(LICOES_YOUNG) },
+      }),
+    });
+  },
+});
+
+export default defineConfig(({ mode }) => {
   return {
-    plugins: [react(), tailwindcss(), versionFile()],
+    plugins: [react(), tailwindcss(), versionFile(), dadosDoMuse(loadEnv(mode, process.cwd(), 'VITE_'))],
     build: {
       rollupOptions: {
         output: {

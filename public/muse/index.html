@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>SabatinaQuest · Assistente</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f6f4; --card:#fff; --text:#171717; --soft:#5c5c5c; --line:#dcdcd8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0d1020; --card:#171b30; --text:#f2f2f2; --soft:#a9adbd; --line:#30364f; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui, sans-serif; }
+  main { max-width:36rem; margin:0 auto; padding:1.5rem 1rem 3rem; }
+  h1 { font-size:1.4rem; margin:0 0 1rem; } h2 { font-size:1.1rem; margin:0 0 .5rem; }
+  section, form { background:var(--card); border:1px solid var(--line); border-radius:1rem; padding:1.25rem; margin-bottom:1rem; }
+  label { display:block; font-weight:600; margin-bottom:.9rem; }
+  input { display:block; width:100%; margin-top:.3rem; padding:.75rem; font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:.6rem; }
+  button { font:inherit; font-weight:700; padding:.75rem 1.1rem; border-radius:.6rem; border:1px solid var(--line); background:var(--bg); color:inherit; cursor:pointer; }
+  button.main { width:100%; background:var(--text); color:var(--bg); } button:disabled { opacity:.5; }
+  p { margin:0 0 .6rem; } p:last-child { margin:0; } ul { margin:0; padding-left:1.2rem; }
+  .soft { color:var(--soft); } a { color:inherit; } [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>SabatinaQuest · Assistente</h1>
+  <p id="aviso" role="status" hidden></p>
+  <form id="entrar" hidden>
+    <label>Usuário <input id="usuario" name="username" autocomplete="username" autocapitalize="none" required></label>
+    <label>Senha <input id="senha" name="password" type="password" autocomplete="current-password" required></label>
+    <button class="main">Entrar</button>
+  </form>
+  <div id="painel" hidden>
+    <section>
+      <h2 id="hoje"></h2>
+      <p id="situacao"></p>
+      <p id="verso" class="soft" hidden></p>
+      <p>Link para mandar à pessoa: <a id="link"></a></p>
+    </section>
+    <section id="semana" hidden>
+      <h2 id="licao"></h2>
+      <ul id="dias"></ul>
+    </section>
+    <p id="ofensiva"></p>
+    <p id="atualizado" class="soft"></p>
+    <button id="recarregar">Atualizar</button> <button id="sair">Sair</button>
+  </div>
+  <p class="soft" style="margin-top:1rem"><a href="/muse/manual.txt">Manual do Muse: como usar esta página</a></p>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const GUARDADA = 'sabatinaquest.muse', FUSO = 'America/Sao_Paulo';
+  let senha = sessionStorage.getItem(GUARDADA) || '';
+  const avisar = t => { $('aviso').textContent = t; $('aviso').hidden = !t; };
+  const br = iso => iso.split('-').reverse().join('/');
+  const anterior = iso => new Date(Date.parse(iso + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
+
+  // Mesma conta de idDoAcesso em src/acessoMuse.ts.
+  const idDoAcesso = async s => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sabatinaquest-muse:' + s))), b => b.toString(16).padStart(2, '0')).join('');
+  const simples = v => v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, simples(x)]))
+    : v.arrayValue ? (v.arrayValue.values || []).map(simples) : 'integerValue' in v ? Number(v.integerValue) : Object.values(v)[0];
+
+  function sair() {
+    senha = ''; sessionStorage.removeItem(GUARDADA); $('senha').value = '';
+    $('painel').hidden = true; $('entrar').hidden = false;
+  }
+
+  async function carregar() {
+    const base = await (await fetch('/muse/dados.json', { cache: 'no-cache' })).json();
+    const r = await fetch(`${base.firestore}/museAcesso/${await idDoAcesso(senha)}?key=${base.apiKey}`, { cache: 'no-store' });
+    if (r.status === 404 || r.status === 403) { sair(); throw new Error('Usuário ou senha incorretos, ou o acesso foi desligado no SabatinaQuest.'); }
+    if (!r.ok) throw new Error('O SabatinaQuest não respondeu. Tente de novo.');
+    const eu = simples({ mapValue: await r.json() });
+
+    const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: FUSO }).format(new Date());
+    const licoes = base.trilhas[eu.track] || base.trilhas.teen;
+    const licao = licoes.find(l => l.dias.some(d => d.data === hoje));
+    const feitos = licao ? eu.feitos[licao.semana] || [] : [];
+    const dia = licao && licao.dias.find(d => d.data === hoje);
+    $('hoje').textContent = dia ? `Hoje, ${br(hoje)}: ${dia.titulo}` : `Hoje, ${br(hoje)}: sem lição cadastrada no app`;
+    $('situacao').textContent = !dia ? 'Não mande lembrete de lição hoje.' : feitos.includes(dia.id) ? 'Situação: FEITA. Não precisa lembrar.' : 'Situação: AINDA NÃO FEITA.';
+    $('verso').textContent = dia ? `Verso: ${dia.verso}` : '';
+    $('verso').hidden = !dia || !dia.verso;
+    $('link').textContent = $('link').href = location.origin + '/';
+
+    $('semana').hidden = !licao;
+    if (licao) {
+      $('licao').textContent = licao.titulo;
+      $('dias').replaceChildren(...licao.dias.map(d => {
+        const li = document.createElement('li');
+        const estado = feitos.includes(d.id) ? 'feita' : d.data < hoje ? 'atrasada' : d.data === hoje ? 'hoje, falta fazer' : 'ainda vai abrir';
+        li.textContent = `${br(d.data)} · ${d.titulo} · ${estado}`;
+        return li;
+      }));
+    }
+    const datas = new Set(eu.datas);
+    let cursor = datas.has(hoje) ? hoje : anterior(hoje), dias = 0;
+    while (datas.has(cursor)) { dias++; cursor = anterior(cursor); }
+    $('ofensiva').textContent = `Dias seguidos de estudo: ${dias}`;
+    $('atualizado').textContent = 'Última atualização vinda do app: ' + new Date(eu.atualizadoEm).toLocaleString('pt-BR', { timeZone: FUSO });
+    $('entrar').hidden = true; $('painel').hidden = false;
+  }
+
+  const tentar = async tarefa => {
+    document.querySelectorAll('button').forEach(b => (b.disabled = true)); avisar('');
+    try { await tarefa(); } catch (e) { avisar(e.message); }
+    finally { document.querySelectorAll('button').forEach(b => (b.disabled = false)); }
+  };
+  $('entrar').addEventListener('submit', ev => {
+    ev.preventDefault();
+    tentar(async () => {
+      if ($('usuario').value.trim().toLowerCase() !== 'muse') throw new Error('Usuário ou senha incorretos.');
+      senha = $('senha').value.trim();
+      await carregar();
+      sessionStorage.setItem(GUARDADA, senha);
+    });
+  });
+  $('recarregar').onclick = () => tentar(carregar);
+  $('sair').onclick = () => { sair(); avisar(''); };
+  if (senha) tentar(carregar); else $('entrar').hidden = false;
+</script>
+</body>
+</html>

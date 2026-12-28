@@ -131,6 +131,7 @@ export const Splash = () => {
 };
 
 /* ===== LOGIN ===== */
+import { temAcessoMuse, ligarMuse, desligarMuse, instrucoesDoMuse } from './acessoMuse';
 import { getProgressoDoUsuario, adminZerarDia, adminZerarSemana, adminMesclarContas, signInWithGoogle, getUser, getAllUsers, toggleAdmin, toggleGuest, toggleProfessor, blockUser, deleteUser, saveDayOverride, getWeeklyRanking, getUserAllDone, getAllUsersStreaks, getStudyLocations, createStudyLocation, adminSetUserLocation, adminSetUserTrack, assignTeacherLocation, removeTeacherAssignment, getAllTeacherAssignments, generateInviteCode, getInviteCodes, setInviteCodeActive, deleteInviteCode, getInviteCodeByCode, getInviteCodesByTurma, getTeacherAssignment, normalizeInviteCode, getTurmas, createTurma, updateTurma, arquivarTurma, Turma, getTodosProgressos, adminCarimbarTurma, adminMoverParaTurma, adminRealinharProgresso, resgatarConviteProfessor, ehCodigoDeProfessor, matricularPorCodigoDaTurma, generateTeacherInvite, getTeacherInvitesByTurma, setTeacherInviteActive, getUsersDaTurma, getTurma, getTurmasQueConduzo, getWeeklyRankingDaTurma, createPairInvite, acceptPairInvite, unpair, listenToPair, setPairShare, PairType, getStudyNotes, getErrorLogs, excluirErrorLog, getRelatosUsuarios, marcarRelatoStatus, excluirRelato, listenToPedidosOracao, criarPedidoOracao, reagirAoPedido, CATEGORIAS_ORACAO, CategoriaOracao, categoriaDe, rotuloCategoria, OracaoParticular, listenToOracoesParticulares, criarOracaoParticular, marcarParticularRespondida, excluirOracaoParticular, PARTICULAR_TEXTO_MAX, marcarPedidoRespondido, excluirPedidoOracao, listenToRecados, enviarRecado, marcarRecadoLido, excluirRecado, PEDIDO_TEXTO_MAX, RECADO_TEXTO_MAX, PedidoOracao, ReacaoPedido, RecadoApoio, getSeasonProgress, registrarSorteio, getSorteiosDaTurma, apagarSorteio, RegistroSorteio } from './firebase';
 import { participantesDaTemporada, participantesDaSemanaPorDias, ordemPonderada, diasLiberadosPorSemana, REGRA_TEXTO, RegraSorteio, RegraSemana, RegraTemporada, Participante } from './sorteio';
 import { reportarProblema, enviarSugestao } from './errorLog';
@@ -6960,6 +6961,50 @@ export const Admin = ({ licao, jogador, onBack, onModoAoVivo, onSorteador, onApr
 // (ver comentário lá) para exigir de novo no servidor, não só na UI.
 const REQUIRE_INVITE_CODE_FOR_STUDENTS = false;
 
+// Perfil do admin: usuário e senha próprios para o Muse lembrar da lição.
+const AcessoMuse = ({ jogador }: { jogador: any }) => {
+  const [ligado, setLigado] = useState<boolean | null>(null);
+  const [senha, setSenha] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const [msg, setMsg] = useState('');
+  useEffect(() => { temAcessoMuse(jogador.id).then(setLigado).catch(() => setMsg('Não consegui conferir o acesso agora.')); }, [jogador.id]);
+
+  const fazer = async (tarefa: () => Promise<void>) => {
+    setOcupado(true); setMsg('');
+    try { await tarefa(); } catch (e) { console.error(e); setMsg('Não deu certo. Confira a internet e tente de novo.'); } finally { setOcupado(false); }
+  };
+  const ligar = () => {
+    if (ligado && !confirm('Criar outra senha? A atual deixa de valer.')) return;
+    fazer(async () => { setSenha(await ligarMuse(jogador.id, jogador.track || 'teen')); setLigado(true); });
+  };
+  const desligar = () => {
+    if (!confirm('Desligar o acesso do Muse?')) return;
+    fazer(async () => { await desligarMuse(jogador.id); setSenha(''); setLigado(false); });
+  };
+  const copiar = (texto: string, ok: string) => fazer(async () => { await navigator.clipboard.writeText(texto); setMsg(ok); });
+  const botao = { fontSize: 13, padding: '10px', marginTop: 8, width: '100%' };
+
+  return (
+    <div style={{marginTop: 28}}>
+      <div className="sec-title" style={{marginBottom:8}}>Acesso do Muse 🤖</div>
+      <div style={{background:'var(--panel-bg)', padding:'14px 16px', borderRadius:14, border:'1px solid var(--panel-border)', fontSize:13, color:'var(--mut)', lineHeight:1.5}}>
+        O Muse vê só a lição do dia e os seus dias feitos, para te lembrar de estudar. Ele não entra no sistema nem vê alunos.
+        {senha && (
+          <div style={{marginTop:10, color:'var(--txt)'}}>
+            Usuário: <strong>muse</strong>. A senha aparece só agora. Entregue no campo seguro do Muse, nunca na conversa.
+            <div style={{fontFamily:'monospace', fontSize:12, wordBreak:'break-all', userSelect:'all', marginTop:6}}>{senha}</div>
+            <button className="btn btn-gold" style={botao} disabled={ocupado} onClick={() => copiar(senha, 'Senha copiada.')}>Copiar senha</button>
+          </div>
+        )}
+        {ligado && <button className="btn btn-ghost" style={botao} disabled={ocupado} onClick={() => copiar(instrucoesDoMuse(location.origin), 'Instruções copiadas.')}>Copiar instruções para o Muse</button>}
+        <button className="btn btn-ghost" style={botao} disabled={ocupado || ligado === null} onClick={ligar}>{ligado ? 'Criar outra senha' : 'Criar senha do Muse'}</button>
+        {ligado && <button className="btn btn-ghost" style={botao} disabled={ocupado} onClick={desligar}>Desligar acesso</button>}
+        {msg && <div role="status" style={{marginTop:8, color:'var(--txt)'}}>{msg}</div>}
+      </div>
+    </div>
+  );
+};
+
 export const Config = ({ jogador, onSave, onSwitchTrack, onBack, onLogout, theme, onThemeChange }: any) => {
   const [nome, setNome] = useState(jogador.nome || '');
   const [avatar, setAvatar] = useState(jogador.avatar || '🦁');
@@ -7553,6 +7598,8 @@ export const Config = ({ jogador, onSave, onSwitchTrack, onBack, onLogout, theme
           <div className="sec-title" style={{marginBottom:8}}>Instalar 📲</div>
           <InstalarApp />
         </div>
+
+        {!!jogador.isAdmin && <AcessoMuse jogador={jogador} />}
 
         {!jogador.isGuest && (
           <div style={{marginTop: 20}}>

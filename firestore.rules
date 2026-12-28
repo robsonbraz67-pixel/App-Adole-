@@ -1385,5 +1385,27 @@ service cloud.firestore {
       allow delete: if isUserAdmin() || professorDaMesmaTurma(existing());
     }
 
+    // ===== Acesso do Muse =====
+    // Resumo do PRÓPRIO admin para a página /muse (ver src/acessoMuse.ts). O id
+    // é o hash de uma senha aleatória de 192 bits: quem não tem a senha não
+    // chega ao documento, e listar é só do dono. Guarda dias feitos e datas de
+    // estudo; hasOnly() impede que nome, e-mail ou dado de outra pessoa entre
+    // aqui, porque o get é aberto a quem conhece o id.
+    function isValidMuseAcesso(data) {
+      return data.keys().hasOnly(['uid', 'track', 'feitos', 'datas', 'atualizadoEm'])
+        && data.uid == request.auth.uid
+        && data.track in ['teen', 'juvenil', 'youngAdult', 'adult']
+        && data.feitos is map && data.feitos.size() <= 60
+        && data.datas is list && data.datas.size() <= 400
+        && data.atualizadoEm is number;
+    }
+
+    match /museAcesso/{hash} {
+      allow get: if true;
+      allow list, delete: if isAuthenticated() && existing().uid == request.auth.uid;
+      allow create: if isUserAdmin() && hash.matches('^[0-9a-f]{64}$') && isValidMuseAcesso(incoming());
+      allow update: if isUserAdmin() && existing().uid == request.auth.uid && isValidMuseAcesso(incoming());
+    }
+
   }
 }
