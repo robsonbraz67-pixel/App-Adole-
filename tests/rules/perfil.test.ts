@@ -6,6 +6,21 @@ import { setup, teardown, limpar, comoUsuario, semearAluno, semearAdmin, semearP
 // isProfessor, locationId e track. Toda escalada de privilégio passa por
 // alguém conseguir escrever um campo aqui que não devia.
 
+// Achado em 2026-12-28: a regra comparava o e-mail DIGITADO no documento.
+describe('admin só pelo login do super admin ou por outro admin', () => {
+  beforeAll(() => setup('escalada-admin'));
+  afterAll(teardown);
+  beforeEach(limpar);
+  const forjado = { id: 'estranho', nome: 'x', avatar: '🦁', email: 'robsonbraz67@gmail.com' };
+
+  it('escrever o e-mail do super admin no perfil não promove ninguém', async () => {
+    const db = comoUsuario('estranho', 'estranho@teste.com');
+    await assertFails(db.doc('users/estranho').set({ ...forjado, isAdmin: true }));
+    await db.doc('users/estranho').set(forjado).catch(() => {});
+    await assertFails(db.doc('users/estranho').set({ isAdmin: true }, { merge: true }));
+  });
+});
+
 describe('users — criação e edição do próprio perfil', () => {
   beforeAll(() => setup('perfil'));
   afterAll(teardown);
