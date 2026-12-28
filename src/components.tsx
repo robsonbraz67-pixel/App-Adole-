@@ -132,7 +132,7 @@ export const Splash = () => {
 
 /* ===== LOGIN ===== */
 import { temAcessoMuse, ligarMuse, desligarMuse, instrucoesDoMuse } from './acessoMuse';
-import { getProgressoDoUsuario, adminZerarDia, adminZerarSemana, adminMesclarContas, signInWithGoogle, getUser, getAllUsers, toggleAdmin, toggleGuest, toggleProfessor, blockUser, deleteUser, saveDayOverride, getWeeklyRanking, getUserAllDone, getAllUsersStreaks, getStudyLocations, createStudyLocation, adminSetUserLocation, adminSetUserTrack, assignTeacherLocation, removeTeacherAssignment, getAllTeacherAssignments, generateInviteCode, getInviteCodes, setInviteCodeActive, deleteInviteCode, getInviteCodeByCode, getInviteCodesByTurma, getTeacherAssignment, normalizeInviteCode, getTurmas, createTurma, updateTurma, arquivarTurma, Turma, getTodosProgressos, adminCarimbarTurma, adminMoverParaTurma, adminRealinharProgresso, resgatarConviteProfessor, ehCodigoDeProfessor, matricularPorCodigoDaTurma, generateTeacherInvite, getTeacherInvitesByTurma, setTeacherInviteActive, getUsersDaTurma, getTurma, getTurmasQueConduzo, getWeeklyRankingDaTurma, createPairInvite, acceptPairInvite, unpair, listenToPair, setPairShare, PairType, getStudyNotes, getErrorLogs, excluirErrorLog, getRelatosUsuarios, marcarRelatoStatus, excluirRelato, listenToPedidosOracao, criarPedidoOracao, reagirAoPedido, CATEGORIAS_ORACAO, CategoriaOracao, categoriaDe, rotuloCategoria, OracaoParticular, listenToOracoesParticulares, criarOracaoParticular, marcarParticularRespondida, excluirOracaoParticular, PARTICULAR_TEXTO_MAX, marcarPedidoRespondido, excluirPedidoOracao, listenToRecados, enviarRecado, marcarRecadoLido, excluirRecado, PEDIDO_TEXTO_MAX, RECADO_TEXTO_MAX, PedidoOracao, ReacaoPedido, RecadoApoio, getSeasonProgress, registrarSorteio, getSorteiosDaTurma, apagarSorteio, RegistroSorteio } from './firebase';
+import { getProgressoDoUsuario, adminZerarDia, adminZerarSemana, adminMesclarContas, signInWithGoogle, signInComSenha, ehContaMuse, getUser, getAllUsers, toggleAdmin, toggleGuest, toggleProfessor, blockUser, deleteUser, saveDayOverride, getWeeklyRanking, getUserAllDone, getAllUsersStreaks, getStudyLocations, createStudyLocation, adminSetUserLocation, adminSetUserTrack, assignTeacherLocation, removeTeacherAssignment, getAllTeacherAssignments, generateInviteCode, getInviteCodes, setInviteCodeActive, deleteInviteCode, getInviteCodeByCode, getInviteCodesByTurma, getTeacherAssignment, normalizeInviteCode, getTurmas, createTurma, updateTurma, arquivarTurma, Turma, getTodosProgressos, adminCarimbarTurma, adminMoverParaTurma, adminRealinharProgresso, resgatarConviteProfessor, ehCodigoDeProfessor, matricularPorCodigoDaTurma, generateTeacherInvite, getTeacherInvitesByTurma, setTeacherInviteActive, getUsersDaTurma, getTurma, getTurmasQueConduzo, getWeeklyRankingDaTurma, createPairInvite, acceptPairInvite, unpair, listenToPair, setPairShare, PairType, getStudyNotes, getErrorLogs, excluirErrorLog, getRelatosUsuarios, marcarRelatoStatus, excluirRelato, listenToPedidosOracao, criarPedidoOracao, reagirAoPedido, CATEGORIAS_ORACAO, CategoriaOracao, categoriaDe, rotuloCategoria, OracaoParticular, listenToOracoesParticulares, criarOracaoParticular, marcarParticularRespondida, excluirOracaoParticular, PARTICULAR_TEXTO_MAX, marcarPedidoRespondido, excluirPedidoOracao, listenToRecados, enviarRecado, marcarRecadoLido, excluirRecado, PEDIDO_TEXTO_MAX, RECADO_TEXTO_MAX, PedidoOracao, ReacaoPedido, RecadoApoio, getSeasonProgress, registrarSorteio, getSorteiosDaTurma, apagarSorteio, RegistroSorteio } from './firebase';
 import { participantesDaTemporada, participantesDaSemanaPorDias, ordemPonderada, diasLiberadosPorSemana, REGRA_TEXTO, RegraSorteio, RegraSemana, RegraTemporada, Participante } from './sorteio';
 import { reportarProblema, enviarSugestao } from './errorLog';
 
@@ -141,11 +141,16 @@ export const Login = ({ onLogin }: { onLogin: (j: any) => void }) => {
   const [err, setErr] = useState('');
   const convite = useMemo(() => lerConvitePendente(), []);
 
-  const goGoogle = async () => {
+  // Entrada do assistente: conta criada pelo admin em Perfil > Acesso do Muse.
+  const [comSenha, setComSenha] = useState(false);
+  const [usuario, setUsuario] = useState('');
+  const [senha, setSenha] = useState('');
+
+  const entrar = async (autenticar: () => ReturnType<typeof signInWithGoogle>) => {
     setLoading(true);
     setErr('');
     try {
-      const result = await signInWithGoogle();
+      const result = await autenticar();
       const user = result.user;
       let j: any;
       const dbUser = await getUser(user.uid);
@@ -160,6 +165,8 @@ export const Login = ({ onLogin }: { onLogin: (j: any) => void }) => {
       console.error(e);
       if (e.code === 'auth/unauthorized-domain') {
         setErr('Hospedagem não autorizada no Firebase. Acesse o console do Firebase > Authentication > Settings > Authorized domains e adicione este site na lista.');
+      } else if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email'].includes(e.code)) {
+        setErr('Usuário ou senha incorretos.');
       } else {
         setErr(e.message || 'Erro ao realizar login');
       }
@@ -193,10 +200,28 @@ export const Login = ({ onLogin }: { onLogin: (j: any) => void }) => {
           Entre com Google e o cadastro já vem com a turma.
         </div>
       )}
-      <button className={`btn btn-login${loading ? ' btn-dis' : ''}`} onClick={goGoogle} style={{maxWidth:340}}>
+      <button className={`btn btn-login${loading ? ' btn-dis' : ''}`} onClick={() => entrar(signInWithGoogle)} style={{maxWidth:340}}>
         <span className="g-disc">G</span>
         {loading ? 'Carregando...' : 'Entrar com Google'}
       </button>
+
+      {!comSenha ? (
+        <button type="button" onClick={() => setComSenha(true)}
+          style={{background:'none', border:'none', color:'var(--mut)', fontSize:13, cursor:'pointer', padding:10, marginTop:6, textDecoration:'underline'}}>
+          Entrar com usuário e senha
+        </button>
+      ) : (
+        <form onSubmit={e => { e.preventDefault(); entrar(() => signInComSenha(usuario, senha)); }}
+          style={{width:'100%', maxWidth:340, marginTop:18, textAlign:'left', display:'grid', gap:10}}>
+          {([['Usuário', usuario, setUsuario, 'text', 'username'], ['Senha', senha, setSenha, 'password', 'current-password']] as const).map(([rotulo, valor, mudar, tipo, auto]) => (
+            <label key={rotulo} style={{fontSize:13, fontWeight:800, color:'var(--txt2)'}}>{rotulo}
+              <input type={tipo} name={auto} autoComplete={auto} autoCapitalize="none" required value={valor} onChange={e => mudar(e.target.value)}
+                style={{display:'block', width:'100%', marginTop:4, padding:12, borderRadius:10, background:'var(--input-bg)', color:'var(--txt)', border:'1px solid var(--input-border)', fontSize:15}} />
+            </label>
+          ))}
+          <button className={`btn btn-gold${loading ? ' btn-dis' : ''}`} disabled={loading}>Entrar</button>
+        </form>
+      )}
 
       {err && <div style={{color:'var(--magenta)',fontSize:14,fontWeight:800,marginTop:14,maxWidth:340}}>{err}</div>}
 
@@ -6494,7 +6519,8 @@ export const Admin = ({ licao, jogador, onBack, onModoAoVivo, onSorteador, onApr
     return <PainelProfessor jogador={jogador} licao={licao} onBack={onBack} onModoAoVivo={onModoAoVivo} onSorteador={onSorteador} onApresentacao={onApresentacao} onTelao={onTelao} />;
   }
 
-  const isSuperAdmin = jogador?.email?.toLowerCase() === SUPER_ADMIN_EMAIL;
+  // O Muse gerencia usuários como o super admin que o criou.
+  const isSuperAdmin = jogador?.email?.toLowerCase() === SUPER_ADMIN_EMAIL || ehContaMuse(jogador?.email);
   const [users, setUsers] = useState<any[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [buscaUsuario, setBuscaUsuario] = useState('');
@@ -6964,22 +6990,29 @@ const REQUIRE_INVITE_CODE_FOR_STUDENTS = false;
 // Perfil do admin: usuário e senha próprios para o Muse lembrar da lição.
 const AcessoMuse = ({ jogador }: { jogador: any }) => {
   const [ligado, setLigado] = useState<boolean | null>(null);
-  const [senha, setSenha] = useState('');
+  const [acesso, setAcesso] = useState<{ usuario: string; senha: string } | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [msg, setMsg] = useState('');
   useEffect(() => { temAcessoMuse(jogador.id).then(setLigado).catch(() => setMsg('Não consegui conferir o acesso agora.')); }, [jogador.id]);
 
   const fazer = async (tarefa: () => Promise<void>) => {
     setOcupado(true); setMsg('');
-    try { await tarefa(); } catch (e) { console.error(e); setMsg('Não deu certo. Confira a internet e tente de novo.'); } finally { setOcupado(false); }
+    try { await tarefa(); } catch (e: any) {
+      console.error(e);
+      setMsg(e?.code === 'auth/operation-not-allowed'
+        ? 'Falta ativar "E-mail/senha" no Firebase: Authentication > Sign-in method.'
+        : 'Não deu certo. Confira a internet e tente de novo.');
+      temAcessoMuse(jogador.id).then(setLigado).catch(() => {});
+    } finally { setOcupado(false); }
   };
   const ligar = () => {
-    if (ligado && !confirm('Criar outra senha? A atual deixa de valer.')) return;
-    fazer(async () => { setSenha(await ligarMuse(jogador.id, jogador.track || 'teen')); setLigado(true); });
+    if (!confirm((ligado ? 'Criar outra senha? A atual deixa de valer.\n\n' : '')
+      + 'O Muse vai entrar como ADMINISTRADOR: vê e altera alunos, contatos, turmas, pontos, conteúdo e o mural de orações. O que ele abrir passa pelos servidores da Meta. Continuar?')) return;
+    fazer(async () => { setAcesso(null); setAcesso(await ligarMuse(jogador)); setLigado(true); });
   };
   const desligar = () => {
     if (!confirm('Desligar o acesso do Muse?')) return;
-    fazer(async () => { await desligarMuse(jogador.id); setSenha(''); setLigado(false); });
+    fazer(async () => { await desligarMuse(jogador.id); setAcesso(null); setLigado(false); });
   };
   const copiar = (texto: string, ok: string) => fazer(async () => { await navigator.clipboard.writeText(texto); setMsg(ok); });
   const botao = { fontSize: 13, padding: '10px', marginTop: 8, width: '100%' };
@@ -6988,12 +7021,12 @@ const AcessoMuse = ({ jogador }: { jogador: any }) => {
     <div style={{marginTop: 28}}>
       <div className="sec-title" style={{marginBottom:8}}>Acesso do Muse 🤖</div>
       <div style={{background:'var(--panel-bg)', padding:'14px 16px', borderRadius:14, border:'1px solid var(--panel-border)', fontSize:13, color:'var(--mut)', lineHeight:1.5}}>
-        O Muse vê só a lição do dia e os seus dias feitos, para te lembrar de estudar. Ele não entra no sistema nem vê alunos.
-        {senha && (
+        O Muse entra com uma conta de administrador só dele: vê e altera o sistema como você, e te lembra da lição. Você desliga quando quiser.
+        {acesso && (
           <div style={{marginTop:10, color:'var(--txt)'}}>
-            Usuário: <strong>muse</strong>. A senha aparece só agora. Entregue no campo seguro do Muse, nunca na conversa.
-            <div style={{fontFamily:'monospace', fontSize:12, wordBreak:'break-all', userSelect:'all', marginTop:6}}>{senha}</div>
-            <button className="btn btn-gold" style={botao} disabled={ocupado} onClick={() => copiar(senha, 'Senha copiada.')}>Copiar senha</button>
+            Usuário: <strong>{acesso.usuario}</strong>. A senha aparece só agora. Entregue no campo seguro do Muse, nunca na conversa.
+            <div style={{fontFamily:'monospace', fontSize:12, wordBreak:'break-all', userSelect:'all', marginTop:6}}>{acesso.senha}</div>
+            <button className="btn btn-gold" style={botao} disabled={ocupado} onClick={() => copiar(acesso.senha, 'Senha copiada.')}>Copiar senha</button>
           </div>
         )}
         {ligado && <button className="btn btn-ghost" style={botao} disabled={ocupado} onClick={() => copiar(instrucoesDoMuse(location.origin), 'Instruções copiadas.')}>Copiar instruções para o Muse</button>}

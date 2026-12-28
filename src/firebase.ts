@@ -1,5 +1,5 @@
-import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously, signOut, onAuthStateChanged, User } from 'firebase/auth';
+import { initializeApp, deleteApp } from 'firebase/app';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, User } from 'firebase/auth';
 import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, collection, getDocs, query, where, orderBy, limit, serverTimestamp, onSnapshot, writeBatch, Timestamp, deleteField, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { isRankingHidden, computeRealStreak, aggregateWeekRanking, datasEstudoDoHistory, DatasEstudo } from './utils';
 
@@ -37,6 +37,40 @@ export const waitForAuthInit = () => {
 
 
 export const signInWithGoogle = () => signInWithPopup(auth, googleProvider);
+
+// ===== Conta do Muse (assistente de IA) =====
+// Conta própria, com usuário e senha, criada e desligada pelo admin em Perfil.
+// Fica separada da conta Google dele: dá para cortar uma sem mexer na outra.
+// Precisa de "E-mail/senha" ativo no Firebase Console (Authentication > Sign-in method).
+const DOMINIO_MUSE = '@muse.sabatinaquest.app';
+export const ehContaMuse = (email?: string) => !!email?.toLowerCase().endsWith(DOMINIO_MUSE);
+export const signInComSenha = (usuario: string, senha: string) =>
+  signInWithEmailAndPassword(auth, usuario.trim().toLowerCase() + DOMINIO_MUSE, senha.trim());
+
+/** Tira o acesso de todas as contas do Muse. Vale na hora: as regras leem isAdmin do perfil. */
+export const desligarContasMuse = async () => {
+  const contas = (await getAllUsers()).filter((u: any) => ehContaMuse(u.email) && (u.isAdmin || !u.bloqueado));
+  await Promise.all(contas.map((u: any) => setDoc(doc(db, 'users', u.id), { isAdmin: false, bloqueado: true }, { merge: true })));
+};
+
+/** Cria a conta e a promove a admin. Devolve o usuário para digitar no login. */
+export const criarContaMuse = async (senha: string, jogador: any): Promise<string> => {
+  const usuario = 'muse-' + Array.from(crypto.getRandomValues(new Uint8Array(3)), b => b.toString(16).padStart(2, '0')).join('');
+  // App secundário: criar conta com o principal trocaria a sessão do admin.
+  const appMuse = initializeApp(firebaseConfig, usuario);
+  try {
+    const { user } = await createUserWithEmailAndPassword(getAuth(appMuse), usuario + DOMINIO_MUSE, senha);
+    await setDoc(doc(getFirestore(appMuse, firestoreDatabaseId), 'users', user.uid), {
+      id: user.uid, nome: 'Muse (assistente)', avatar: '🤖', email: usuario + DOMINIO_MUSE,
+      criadoEm: new Date().toISOString(), track: jogador.track || 'teen',
+      ...(jogador.locationId ? { locationId: jogador.locationId } : {}),
+    });
+    await setDoc(doc(db, 'users', user.uid), { isAdmin: true }, { merge: true });
+    return usuario;
+  } finally {
+    await deleteApp(appMuse);
+  }
+};
 
 // Modo Ao Vivo: convidado sem conta nenhuma, só nome + emoji. Precisa de
 // Auth Anônimo habilitado no Firebase Console (Authentication > Sign-in

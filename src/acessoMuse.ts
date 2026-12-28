@@ -1,11 +1,11 @@
 // ===== Acesso do Muse (assistente de IA do administrador) =====
-// O Muse NÃO entra no sistema: a conta do admin enxerga perfis, orações e
-// progresso de menores, e nada disso pode chegar a um assistente. Em vez de
-// login, o app grava um RESUMO só do próprio admin (dias feitos e datas de
-// estudo) em museAcesso/{hash da senha}; a página /muse lê esse documento e
-// mais nada. Quem tem a senha vê o resumo; não há sessão nem token para vazar.
+// Duas portas, com a mesma senha:
+//  - o sistema, com uma conta de admin só dele (criarContaMuse em firebase.ts);
+//  - a página /muse, que mostra o progresso do PRÓPRIO admin — a conta do Muse
+//    tem progresso separado, então sem isto ele não saberia o que o admin já fez.
+//    Ela lê um resumo em museAcesso/{hash da senha}, sem dado de aluno.
 import { collection, doc, getDocs, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
-import { db, getUserAllDone } from './firebase';
+import { db, getUserAllDone, criarContaMuse, desligarContasMuse } from './firebase';
 import { loadTrackLessons } from './data';
 import { datasDeEstudo } from './utils';
 
@@ -30,19 +30,25 @@ const montarResumo = async (uid: string, track: string) => {
 
 export const temAcessoMuse = async (uid: string): Promise<boolean> => (await meus(uid)).length > 0;
 
-export const desligarMuse = async (uid: string) => {
+const apagarResumos = async (uid: string) => {
   const lote = writeBatch(db);
   (await meus(uid)).forEach(d => lote.delete(d.ref));
   await lote.commit();
 };
 
-/** Cria o acesso (o anterior deixa de valer) e devolve a senha, mostrada só esta vez. */
-export const ligarMuse = async (uid: string, track: string): Promise<string> => {
-  const resumo = await montarResumo(uid, track);
-  await desligarMuse(uid);
+export const desligarMuse = async (uid: string) => {
+  await desligarContasMuse(); // primeiro o que tem mais poder
+  await apagarResumos(uid);
+};
+
+/** Cria o acesso (o anterior deixa de valer) e devolve usuário e senha, mostrados só esta vez. */
+export const ligarMuse = async (jogador: any): Promise<{ usuario: string; senha: string }> => {
+  const resumo = await montarResumo(jogador.id, jogador.track || 'teen');
+  await desligarMuse(jogador.id);
   const senha = novaSenha();
-  await setDoc(doc(museAcesso(), await idDoAcesso(senha)), { uid, ...resumo });
-  return senha;
+  const usuario = await criarContaMuse(senha, jogador);
+  await setDoc(doc(museAcesso(), await idDoAcesso(senha)), { uid: jogador.id, ...resumo });
+  return { usuario, senha };
 };
 
 /** Atualiza o que o Muse vê. Sem acesso ligado, não grava nada. */
@@ -53,12 +59,14 @@ export const atualizarMuse = async (uid: string, track: string) => {
   await Promise.all(docs.map(d => updateDoc(d.ref, resumo)));
 };
 
-export const instrucoesDoMuse = (origem: string) => `Você vai me lembrar de estudar a lição da Escola Sabatina no SabatinaQuest.
+export const instrucoesDoMuse = (origem: string) => `Você vai me ajudar com o SabatinaQuest, o app da Escola Sabatina que eu administro.
 
 Primeiro leia o manual inteiro e siga as regras dele: ${origem}/muse/manual.txt
 
-Para entrar: abra ${origem}/muse/ e use o usuário "muse". Peça a senha pelo campo seguro (cofre), nunca na conversa. Não use o login do Google.
+Para entrar no sistema: abra ${origem}/ e toque em "Entrar com usuário e senha". Peça o usuário e a senha pelo campo seguro (cofre), nunca na conversa. Não use o login do Google. Para ver se eu já fiz a lição do dia, use ${origem}/muse/ com o mesmo usuário e senha.
 
-Todo dia, veja se eu já fiz a lição. Se não fiz, me mande um lembrete com o título e o link que aparecem na página.
+Todo dia, veja se eu já fiz a lição. Se não fiz, me mande um lembrete com o título e o link.
+
+Antes de mudar qualquer coisa no sistema, me diga exatamente o que vai mudar e espere o meu sim.
 
 Depois de ler o manual, me diga em uma frase o que entendeu e me pergunte a que horas quero o lembrete.`;

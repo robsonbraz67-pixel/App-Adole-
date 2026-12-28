@@ -29,6 +29,16 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
     }
 
+    // O e-mail do super admin tem de vir do LOGIN, nunca do documento: até
+    // 2026-12-28 as regras de users comparavam incoming().email, que é texto
+    // digitado pelo cliente, e qualquer conta (até a anônima do Ao Vivo) podia
+    // criar um perfil com esse e-mail e isAdmin: true.
+    function isSuperAdmin() {
+      return isAuthenticated()
+        && request.auth.token.get('email', '').lower() == 'robsonbraz67@gmail.com'
+        && request.auth.token.get('email_verified', false) == true;
+    }
+
     // Professor: gerência (ver usuários, editar conteúdo) sem ser admin do sistema.
     // Substitui o antigo "admin comum" — só o super admin (email fixo) concede/remove
     // isAdmin/isProfessor/bloqueado (ver regra de update abaixo).
@@ -212,7 +222,7 @@ service cloud.firestore {
       allow create: if isOwner(userId)
         && incoming().id == userId
         && incoming().keys().hasOnly(['id', 'nome', 'turma', 'avatar', 'email', 'criadoEm', 'isAdmin', 'isProfessor', 'isGuest', 'bloqueado', 'telefone', 'whatsappOptIn', 'manualNotification', 'track', 'locationId', 'turmaId', 'inviteCode'])
-        && (!incoming().keys().hasAny(['isAdmin']) || incoming().email.lower() == 'robsonbraz67@gmail.com')
+        && (!incoming().keys().hasAny(['isAdmin']) || isSuperAdmin())
         && ownerLocationAllowedOnCreate()
         && ownerTurmaAllowedOnCreate()
         && isValidUser(incoming());
@@ -221,7 +231,7 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(['nome', 'turma', 'avatar', 'isAdmin', 'criadoEm', 'telefone', 'whatsappOptIn', 'manualNotification', 'track', 'locationId', 'turmaId', 'inviteCode'])
         && incoming().id == existing().id
         && incoming().email == existing().email
-        && (!incoming().diff(existing()).affectedKeys().hasAny(['isAdmin']) || incoming().email.lower() == 'robsonbraz67@gmail.com')
+        && (!incoming().diff(existing()).affectedKeys().hasAny(['isAdmin']) || isSuperAdmin())
         && ownerLocationTrackUnchanged()
         && ownerLocationAllowedOnUpdate()
         && ownerTurmaAllowedOnUpdate()

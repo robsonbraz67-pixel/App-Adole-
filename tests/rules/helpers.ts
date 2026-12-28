@@ -40,7 +40,7 @@ const env = () => {
 // `email` importa: várias regras conferem o e-mail do super admin, e
 // isValidUser exige o campo. O token do emulador carrega o que for passado aqui.
 export const comoUsuario = (uid: string, email = `${uid}@teste.com`) =>
-  env().authenticatedContext(uid, { email }).firestore();
+  env().authenticatedContext(uid, { email, email_verified: true }).firestore();
 
 export const comoAnonimo = () => env().unauthenticatedContext().firestore();
 

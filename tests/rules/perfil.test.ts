@@ -6,6 +6,34 @@ import { setup, teardown, limpar, comoUsuario, semearAluno, semearAdmin, semearP
 // isProfessor, locationId e track. Toda escalada de privilégio passa por
 // alguém conseguir escrever um campo aqui que não devia.
 
+// Achado em 2026-12-28: a regra comparava o e-mail DIGITADO no documento.
+describe('admin só pelo login do super admin ou por outro admin', () => {
+  beforeAll(() => setup('escalada-admin'));
+  afterAll(teardown);
+  beforeEach(limpar);
+  const forjado = { id: 'estranho', nome: 'x', avatar: '🦁', email: 'robsonbraz67@gmail.com' };
+
+  it('escrever o e-mail do super admin no perfil não promove ninguém', async () => {
+    const db = comoUsuario('estranho', 'estranho@teste.com');
+    await assertFails(db.doc('users/estranho').set({ ...forjado, isAdmin: true }));
+    await db.doc('users/estranho').set(forjado).catch(() => {});
+    await assertFails(db.doc('users/estranho').set({ isAdmin: true }, { merge: true }));
+  });
+
+  it('a conta do Muse nasce sem poder; o admin liga e desliga', async () => {
+    await semearAdmin('chefe');
+    const email = 'muse-1@muse.sabatinaquest.app';
+    const muse = comoUsuario('muse1', email);
+    await assertSucceeds(muse.doc('users/muse1').set({ id: 'muse1', nome: 'Muse (assistente)', avatar: '🤖', email, track: 'adult', criadoEm: 'x' }));
+    await assertFails(muse.collection('users').get());
+    await assertFails(muse.doc('users/muse1').set({ isAdmin: true }, { merge: true }));
+    await assertSucceeds(comoUsuario('chefe').doc('users/muse1').set({ isAdmin: true }, { merge: true }));
+    await assertSucceeds(muse.collection('users').get());
+    await assertSucceeds(comoUsuario('chefe').doc('users/muse1').set({ isAdmin: false, bloqueado: true }, { merge: true }));
+    await assertFails(muse.collection('users').get());
+  });
+});
+
 describe('users — criação e edição do próprio perfil', () => {
   beforeAll(() => setup('perfil'));
   afterAll(teardown);

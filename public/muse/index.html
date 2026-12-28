@@ -110,7 +110,7 @@
   $('entrar').addEventListener('submit', ev => {
     ev.preventDefault();
     tentar(async () => {
-      if ($('usuario').value.trim().toLowerCase() !== 'muse') throw new Error('Usuário ou senha incorretos.');
+      if (!/^muse/i.test($('usuario').value.trim())) throw new Error('Usuário ou senha incorretos.');
       senha = $('senha').value.trim();
       await carregar();
       sessionStorage.setItem(GUARDADA, senha);
