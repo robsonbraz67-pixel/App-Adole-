@@ -5,7 +5,8 @@ import { atualizarMuse } from './acessoMuse';
 import { waitForAuthInit, getProgress, getUser, saveUser, saveProgress, saveStudyNote, mergeProgress, logout, getDayOverride, getActivePair, getPairInvite, listenToWeekProgress, listenToPairRoster, getSeasonProgress, getWeeklyRanking } from './firebase';
 import { Apresentacao } from './Apresentacao';
 import { TelaoAoVivo } from './Telao';
-import { Splash, Login, Home, Estudo, Quiz, Resultado, Ranking, Admin, Config, BottomNav, Sorteador, Dupla, MuralOracoes, ReportarProblemaModal, SugestaoAvulsa, TEMAS, Tema } from './components';
+import { Splash, Login, Home, Estudo, Quiz, Resultado, Ranking, Admin, Config, BottomNav, Sorteador, Dupla, MuralOracoes, ReportarProblemaModal, SugestaoAvulsa, TEMAS, Tema, VERSOS_ORACAO } from './components';
+import { guardarVersosDaLicao } from './versos';
 import { BUILD_ID, buscarBuildPublicado, buscarAvisoNovoEndereco, telaPermiteReload, recarregar, podeRecarregarDeNovo, INTERVALO_CHECAGEM_MS } from './version';
 import { setErroContexto } from './errorLog';
 // Sob demanda: o Modo Ao Vivo pesa ~62 KB (tela do host, do jogador, gerador
@@ -89,6 +90,12 @@ export default function App() {
   const [licaoDoSorteio, setLicaoDoSorteio] = useState<any>(null);
   const [jogador, setJogador] = useState<any>(null);
   const [licao, setLicao] = useState<any>(null);
+  // Deixa os versículos da lição prontos no aparelho, para abrir sem internet.
+  useEffect(() => {
+    if (!licao?.dias?.length) return;
+    const t = setTimeout(() => { guardarVersosDaLicao(licao, VERSOS_ORACAO); }, 4000);
+    return () => clearTimeout(t);
+  }, [licao]);
   const [prog, setProg] = useState<any>(PROG0);
   // Rankings ao vivo: weekRows chega por assinatura do Firestore e pairRoster
   // idem; seasonRows é lido sob demanda ao abrir a Campanha (13× mais docs).

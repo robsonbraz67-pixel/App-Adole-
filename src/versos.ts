@@ -1,12 +1,12 @@
 // Versículos clicáveis: acha as referências bíblicas que já existem no texto da
 // lição ("Leia Romanos 12:5", "1Coríntios 12:4-13,27,28") e busca o texto na
-// Almeida (domínio público) pela bible-api.com.
+// Bíblia Livre (CC BY 3.0 BR), servida pelo próprio app em public/biblia.
 //
-// Por que o texto bíblico NÃO vem embutido no app: uma Bíblia inteira são
-// alguns MB no bundle que todo aluno baixaria para ler três versículos — e
-// versículo digitado errado num app de estudo é pior do que versículo nenhum.
-// Buscar da fonte evita as duas coisas. O que foi aberto uma vez fica no
-// localStorage e continua abrindo sem internet.
+// O texto não vai no bundle: é um arquivo por livro, baixado só quando precisa.
+// Os livros citados na lição da semana são guardados no aparelho assim que ela
+// abre (guardarVersosDaLicao), então o versículo aparece mesmo sem internet.
+// Antes vinha da bible-api.com; saiu por depender de um site de terceiros e
+// porque a licença da edição Almeida de lá não pôde ser confirmada.
 
 type Livro = { re: string; nome: string; numerado?: boolean };
 
@@ -139,21 +139,73 @@ export const ehReferencia = (texto: string): string | null => {
 
 export type Verso = { referencia: string; texto: string };
 
-const CHAVE_CACHE = 'verso_';
+const CACHE = 'biblia-livre-1';
+const livros = new Map<string, Promise<string[][]>>();
+
+const arquivoDoLivro = (livro: string) =>
+  livro.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+// "1 Coríntios 12:4-13,27" -> livro, capítulo e lista de versículos
+const abrirRef = (ref: string) => {
+  const m = /^(.+) (\d+):([\d,–-]+)$/.exec(ref);
+  if (!m) return null;
+  const versiculos: number[] = [];
+  for (const parte of m[3].split(',').filter(Boolean)) {
+    const [de, ate = de] = parte.split(/[-–]/).map(Number);
+    for (let v = de; v <= Math.min(ate, 200); v++) versiculos.push(v);
+  }
+  return { livro: m[1], capitulo: Number(m[2]), versiculos };
+};
+
+const baixarLivro = async (livro: string): Promise<string[][]> => {
+  const url = `${import.meta.env.BASE_URL}biblia/${arquivoDoLivro(livro)}.json`;
+  // Sem Cache Storage (aba anônima, navegador antigo) segue só pela rede.
+  const cache = typeof caches === 'undefined' ? null : await caches.open(CACHE).catch(() => null);
+  const salvo = await cache?.match(url).catch(() => undefined);
+  if (salvo) return salvo.json();
+  const r = await fetch(url).catch(() => null);
+  if (!r?.ok) throw new Error('Não deu para carregar agora.');
+  const copia = r.clone();
+  // O hosting devolve o index.html no lugar de arquivo inexistente: só guarda
+  // depois de confirmar que é mesmo o livro.
+  const dados = await r.json().catch(() => { throw new Error('Não encontrei essa passagem.'); });
+  await cache?.put(url, copia).catch(() => {});
+  return dados;
+};
+
+const carregarLivro = (livro: string) => {
+  let p = livros.get(livro);
+  if (!p) {
+    p = baixarLivro(livro);
+    livros.set(livro, p);
+    p.catch(() => livros.delete(livro)); // falhou: a próxima abertura tenta de novo
+  }
+  return p;
+};
 
 export const buscarVerso = async (ref: string): Promise<Verso> => {
-  const chave = CHAVE_CACHE + ref;
-  try {
-    const salvo = localStorage.getItem(chave);
-    if (salvo) return JSON.parse(salvo);
-  } catch {}
+  const alvo = abrirRef(ref);
+  if (!alvo) throw new Error('Não encontrei essa passagem.');
+  const capitulo = (await carregarLivro(alvo.livro))[alvo.capitulo - 1] || [];
+  const texto = alvo.versiculos.map(v => capitulo[v - 1]).filter(Boolean).join(' ');
+  if (!texto) throw new Error('Não encontrei essa passagem.');
+  return { referencia: ref, texto };
+};
 
-  const r = await fetch(`https://bible-api.com/${encodeURIComponent(ref)}?translation=almeida`);
-  if (!r.ok) throw new Error('Não deu para carregar agora.');
-  const d = await r.json();
-  if (!d?.text) throw new Error('Não encontrei essa passagem.');
+// Livros citados em qualquer texto da lição (estudo, perguntas, verso-chave).
+export const livrosDaLicao = (licao: any): string[] => {
+  const achados = new Set<string>();
+  for (const p of partirEmVersos(JSON.stringify(licao?.dias || []))) {
+    const alvo = p.tipo === 'ref' && abrirRef(p.ref);
+    if (alvo) achados.add(alvo.livro);
+  }
+  return [...achados];
+};
 
-  const verso: Verso = { referencia: d.reference || ref, texto: String(d.text).replace(/\s+/g, ' ').trim() };
-  try { localStorage.setItem(chave, JSON.stringify(verso)); } catch {}
-  return verso;
+// Um por vez, em segundo plano, para não disputar a internet com a lição.
+export const guardarVersosDaLicao = async (licao: any, extras: string[] = []) => {
+  const outros = extras.map(r => abrirRef(r)?.livro).filter((l): l is string => !!l);
+  for (const livro of new Set([...livrosDaLicao(licao), ...outros])) {
+    await carregarLivro(livro).catch(() => {});
+  }
 };

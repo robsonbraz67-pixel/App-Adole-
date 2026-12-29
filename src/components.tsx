@@ -412,7 +412,7 @@ export const ReportarProblemaModal = ({ onClose }: { onClose: () => void }) => {
 /* ===== VERSÍCULOS CLICÁVEIS ===== */
 // Toda referência que já aparece escrita na lição ("Leia Romanos 12:5") vira um
 // toque que abre a passagem ali mesmo — sem sair do estudo, sem trocar de app.
-// A leitura fica guardada no aparelho, então abrir de novo funciona sem internet.
+// Os livros citados na lição ficam guardados no aparelho (ver versos.ts).
 const useVerso = (referencia: string) => {
   const [verso, setVerso] = useState<Verso | null>(null);
   const [erro, setErro] = useState('');
@@ -443,13 +443,13 @@ const VersoModal = ({ referencia, onClose }: { referencia: string; onClose: () =
         {erro && (
           <div style={{fontSize:14,color:'var(--txt2)',lineHeight:1.6}}>
             {erro}
-            <div style={{fontSize:12,color:'var(--mut)',marginTop:8}}>Na primeira vez esta passagem precisa de internet. Depois disso ela abre offline.</div>
+            <div style={{fontSize:12,color:'var(--mut)',marginTop:8}}>Conecte-se uma vez à internet: os versículos da lição ficam guardados e abrem offline.</div>
           </div>
         )}
         {verso && (
           <>
             <div style={{fontSize:16,fontStyle:'italic',lineHeight:1.7,color:'var(--txt2)',fontFamily:'Lora,Georgia,serif'}}>"{verso.texto}"</div>
-            <div style={{fontSize:11,color:'var(--mut)',marginTop:12}}>João Ferreira de Almeida · domínio público</div>
+            <div style={{fontSize:11,color:'var(--mut)',marginTop:12}}>Bíblia Livre · CC BY 3.0 BR</div>
           </>
         )}
         <button className="btn btn-ghost" onClick={onClose} style={{marginTop:16}}>Fechar</button>
@@ -1520,7 +1520,7 @@ export const Quiz = ({ dia, onDone, onBack, liberado }: any) => {
 // Lembrete de oração no fim do quiz: o estudo termina conversando com Deus, e
 // não no placar. A passagem gira por dia para não virar papel de parede, e o
 // texto vem da mesma fonte dos versos da lição (nada é escrito à mão aqui).
-const VERSOS_ORACAO = [
+export const VERSOS_ORACAO = [
   'Filipenses 4:6-7',
   '1 Tessalonicenses 5:17',
   'Mateus 6:6',
