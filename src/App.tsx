@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { getTrackLessons, loadTrackLessons } from './data';
 import { gs, ss, calcPos, PROG0, playSound, getRecencyMult, aggregateWeekRanking, aggregateSeasonRanking, mergeLiveWeek, buildPairWeekRanking, buildPairSeasonRanking, hojeLocalISO, agoraLocalHora, getDiaId, codigoDoLink, guardarConvitePendente, lerConvitePendente } from './utils';
 import { atualizarMuse } from './acessoMuse';
-import { waitForAuthInit, getProgress, getUser, saveUser, saveProgress, saveStudyNote, mergeProgress, logout, getDayOverride, getActivePair, getPairInvite, listenToWeekProgress, listenToPairRoster, getSeasonProgress, getWeeklyRanking } from './firebase';
+import { waitForAuthInit, getProgress, getUser, saveUser, saveProgress, saveStudyNote, mergeProgress, logout, getDayOverride, getActivePair, getPairInvite, listenToWeekProgress, listenToPairRoster, getSeasonProgress, getWeeklyRanking, ehContaMuse } from './firebase';
 import { Apresentacao } from './Apresentacao';
 import { TelaoAoVivo } from './Telao';
 import { Splash, Login, Home, Estudo, Quiz, Resultado, Ranking, Admin, Config, BottomNav, Sorteador, Dupla, MuralOracoes, ReportarProblemaModal, SugestaoAvulsa, TEMAS, Tema, VERSOS_ORACAO } from './components';
@@ -975,7 +975,7 @@ export default function App() {
       {showReportFAB && <ReportarProblemaModal onClose={() => setShowReportFAB(false)} />}
 
       {tela === 'home' && <Home jogador={jogador} licao={licao} prog={prog} onEstudo={abrirDia} onRanking={() => loadLatestRanking('week')} onRankingSemana={async (l: any) => { if (l.semana !== licao.semana) await handleChangeLicao(l); loadLatestRanking('week', l); }} onConfig={() => setTela('config')} onAdmin={() => setTela('admin')} onChangeLicao={handleChangeLicao} />}
-      {tela === 'estudo' && diaAtual && <Estudo dia={diaAtual} prog={prog} jogador={jogador} semana={licao.semana} activePair={activePair} onSaveStudy={handleSaveStudy} onDayUpdated={(d: any) => setDiaAtual(d)} onQuiz={() => setTela('quiz')} onBack={() => setTela('home')} onMural={() => abrirMural('estudo')} />}
+      {tela === 'estudo' && diaAtual && <Estudo dia={diaAtual} prog={prog} jogador={jogador} semana={licao.semana} activePair={activePair} onSaveStudy={handleSaveStudy} onDayUpdated={(d: any) => setDiaAtual(d)} onQuiz={() => ehContaMuse(jogador?.email) ? setInAppNotif({ title: '🔒 Quiz bloqueado para o Muse', body: 'Quem responde o quiz é a própria pessoa, na conta dela.', id: Date.now() }) : setTela('quiz')} onBack={() => setTela('home')} onMural={() => abrirMural('estudo')} />}
       {tela === 'quiz' && diaAtual && <Quiz dia={diaAtual} liberado={(prog.liberados || []).includes(diaAtual.id)} onDone={handleDoneQuiz} onBack={() => setTela('estudo')} />}
       {tela === 'resultado' && resultado && <Resultado res={resultado} dia={diaAtual} prog={prog} onRanking={() => loadLatestRanking('week')} onHome={() => setTela('home')} onMural={() => abrirMural('resultado')} />}
       {tela === 'ranking' && <Ranking jogador={jogador} ranking={ranking} prog={prog} type={rankingType} onChangeType={loadLatestRanking} onBack={() => setTela('home')} licao={licao} rankingLoading={seasonLoading || weekGeralLoading} onRefresh={() => loadSeason(licao.trimestre, true)} onSorteador={(jogador?.isAdmin || jogador?.isProfessor) ? (l: any) => { setLicaoDoSorteio(l || null); setVoltarDoSorteio('ranking'); setTela('sorteador'); } : undefined} onTelao={(jogador?.isAdmin || jogador?.isProfessor) ? abrirTelao : undefined} />}

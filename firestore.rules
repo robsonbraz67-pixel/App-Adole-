@@ -39,6 +39,24 @@ service cloud.firestore {
         && request.auth.token.get('email_verified', false) == true;
     }
 
+    // Conta do Muse (assistente de IA). É admin, mas quem responde a lição é a
+    // pessoa: ele não pontua, não conclui dia e não joga o Ao Vivo, nem por si
+    // nem por um aluno. O e-mail vem do login, então editar o perfil não solta.
+    function isMuse() {
+      return isAuthenticated()
+        && request.auth.token.get('email', '').lower().matches('.*@muse[.]sabatinaquest[.]app');
+    }
+
+    // O que sobra ao Muse em progress é corrigir para baixo (zerar dia/semana,
+    // liberar um dia para o aluno refazer) e acertar turma, local e nome.
+    function museSoCorrige() {
+      return !isMuse() || (
+        incoming().xp <= existing().xp
+        && existing().get('done', []).hasAll(incoming().get('done', []))
+        && incoming().get('history', {}).diff(existing().get('history', {})).addedKeys().size() == 0
+        && incoming().get('history', {}).diff(existing().get('history', {})).changedKeys().size() == 0);
+    }
+
     // Professor: gerência (ver usuários, editar conteúdo) sem ser admin do sistema.
     // Substitui o antigo "admin comum" — só o super admin (email fixo) concede/remove
     // isAdmin/isProfessor/bloqueado (ver regra de update abaixo).
@@ -733,6 +751,7 @@ service cloud.firestore {
       // conta principal, a semana que só existia na secundária — e isso é
       // CREATE, não UPDATE, quando a principal ainda não tinha aquela semana.
       allow create: if isAuthenticated()
+        && !isMuse()
         && progressId.split('_')[0] == incoming().userId
         && (isOwner(incoming().userId) || isUserAdmin())
         && incoming().keys().hasOnly(['userId', 'week', 'track', 'trimestre', 'locationId', 'turmaId', 'xp', 'streak', 'done', 'history', 'nome', 'avatar', 'isAdmin', 'isGuest', 'isProfessor', 'liberados', 'zeradoEm', 'updatedAt'])
@@ -749,6 +768,7 @@ service cloud.firestore {
       // userId e week são imutáveis, e o documento tem de seguir válido.
       allow update: if isAuthenticated()
         && (isOwner(existing().userId) || isUserAdmin())
+        && museSoCorrige()
         && incoming().userId == existing().userId
         && incoming().week == existing().week
         && incoming().diff(existing()).affectedKeys().hasOnly(['track', 'trimestre', 'locationId', 'turmaId', 'xp', 'streak', 'done', 'history', 'nome', 'avatar', 'isAdmin', 'isGuest', 'isProfessor', 'liberados', 'zeradoEm', 'updatedAt'])
@@ -935,6 +955,7 @@ service cloud.firestore {
       allow get, list: if isAuthenticated();
 
       allow create: if isAuthenticated()
+        && !isMuse()
         && docId == incoming().code + '_' + request.auth.uid
         && incoming().uid == request.auth.uid
         && incoming().score == 0
@@ -980,6 +1001,7 @@ service cloud.firestore {
       // — impede responder perguntas futuras cujo texto já tenha chegado por
       // algum motivo, e impede reescrever resposta de pergunta já encerrada.
       allow create: if isAuthenticated()
+        && !isMuse()
         && docId == incoming().code + '_' + request.auth.uid + '_' + string(incoming().idx)
         && incoming().uid == request.auth.uid
         && incoming().graded == false
@@ -1014,6 +1036,7 @@ service cloud.firestore {
       // Só quem gerencia lê — é devolutiva para o professor, não placar.
       allow get, list: if canManage();
       allow create: if isAuthenticated()
+        && !isMuse()
         && docId == incoming().code + '_' + request.auth.uid
         && incoming().uid == request.auth.uid
         && isValidLiveFeedback(incoming());

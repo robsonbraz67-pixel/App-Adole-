@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { auth, signInWithGoogle, signInAsGuest, waitForAuthInit } from '../firebase';
+import { auth, souMuse, signInWithGoogle, signInAsGuest, waitForAuthInit } from '../firebase';
 import { AVTS, shareApp, nomeSugerido } from '../utils';
 import {
   getSala, entrarNaSala, assinarSala, assinarJogadores,
@@ -166,6 +166,7 @@ export const LiveJoin = ({ code, onExit, onActiveChange }: any) => {
     setErro('');
     const cod = codigo.trim().toUpperCase();
     if (cod.length !== 6) { setErro('Digite o código de 6 letras da sala.'); return; }
+    if (souMuse()) { setErro('O Muse não participa do jogo. Quem responde é a própria pessoa.'); return; }
     setEntrando(true);
     try {
       const sala = await getSala(cod);

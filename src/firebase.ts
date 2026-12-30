@@ -44,6 +44,7 @@ export const signInWithGoogle = () => signInWithPopup(auth, googleProvider);
 // Precisa de "E-mail/senha" ativo no Firebase Console (Authentication > Sign-in method).
 const DOMINIO_MUSE = '@muse.sabatinaquest.app';
 export const ehContaMuse = (email?: string) => !!email?.toLowerCase().endsWith(DOMINIO_MUSE);
+export const souMuse = () => ehContaMuse(auth.currentUser?.email || '');
 export const signInComSenha = (usuario: string, senha: string) =>
   signInWithEmailAndPassword(auth, usuario.trim().toLowerCase() + DOMINIO_MUSE, senha.trim());
 
@@ -832,6 +833,7 @@ const trackKey = (userId: string, week: string, track?: string) =>
   (!track || track === 'teen') ? `${userId}_${week}` : `${userId}_${track}_${week}`;
 
 export const saveProgress = async (prog: any, week: string, userId: string, nome: string, avatar: string, trimestre: string, track: string, isAdmin?: boolean, isGuest?: boolean, isProfessor?: boolean, locationId?: string, turmaId?: string) => {
+  if (souMuse()) return; // não estuda nem pontua: as regras recusariam
   const progId = trackKey(userId, week, track);
   const progRef = doc(db, 'progress', progId);
   const corpo: any = {
@@ -1035,6 +1037,7 @@ export const adminZerarSemana = async (progId: string) =>
 // sobre a conta estar bloqueada: sem zerar, a secundária continuava
 // pontuando e aparecia como uma segunda entrada da mesma pessoa no ranking.
 export const adminMesclarContas = async (secundariaId: string, principalId: string): Promise<{ semanas: string[] }> => {
+  if (souMuse()) throw new Error('O Muse não pode mesclar contas, porque isso lança pontos. Peça ao administrador.');
   const [principal, docsSecundaria, docsPrincipal] = await Promise.all([
     getUser(principalId),
     getProgressoDoUsuario(secundariaId),

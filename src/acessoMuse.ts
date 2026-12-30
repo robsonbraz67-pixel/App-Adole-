@@ -67,6 +67,8 @@ Para entrar no sistema: abra ${origem}/ e toque em "Entrar com usuário e senha"
 
 Todo dia, veja se eu já fiz a lição. Se não fiz, me mande um lembrete com o título e o link.
 
+Nunca responda quiz, nem por mim nem por aluno, e não dê as respostas.
+
 Antes de mudar qualquer coisa no sistema, me diga exatamente o que vai mudar e espere o meu sim.
 
 Depois de ler o manual, me diga em uma frase o que entendeu e me pergunte a que horas quero o lembrete.`;

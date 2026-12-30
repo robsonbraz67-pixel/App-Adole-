@@ -7022,7 +7022,7 @@ const AcessoMuse = ({ jogador }: { jogador: any }) => {
     <div style={{marginTop: 28}}>
       <div className="sec-title" style={{marginBottom:8}}>Acesso do Muse 🤖</div>
       <div style={{background:'var(--panel-bg)', padding:'14px 16px', borderRadius:14, border:'1px solid var(--panel-border)', fontSize:13, color:'var(--mut)', lineHeight:1.5}}>
-        O Muse entra com uma conta de administrador só dele: vê e altera o sistema como você, e te lembra da lição. Você desliga quando quiser.
+        O Muse entra com uma conta de administrador só dele: vê e altera o sistema como você, e te lembra da lição. Ele não responde quiz nem dá pontos. Você desliga quando quiser.
         {acesso && (
           <div style={{marginTop:10, color:'var(--txt)'}}>
             Usuário: <strong>{acesso.usuario}</strong>. A senha aparece só agora. Entregue no campo seguro do Muse, nunca na conversa.
