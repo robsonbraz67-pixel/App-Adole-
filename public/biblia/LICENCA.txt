@@ -1,0 +1,6 @@
+Bíblia Livre (BLIVRE), Textus Receptus, fevereiro de 2018.
+© Diego Santos, Mario Sérgio e Marco Teles. Licença Creative Commons Atribuição 3.0 Brasil (CC BY 3.0 BR):
+https://creativecommons.org/licenses/by/3.0/br/
+Projeto: https://sites.google.com/site/biblialivre/
+Texto obtido de https://github.com/seven1m/open-bibles (exportação USFX da eBible.org).
+Alteração: convertido para JSON, um arquivo por livro (capítulos > versículos), sem notas de rodapé. O texto não foi mudado.

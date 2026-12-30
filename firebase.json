@@ -33,6 +33,10 @@
         "headers": [{ "key": "Cache-Control", "value": "no-cache, must-revalidate" }]
       },
       {
+        "source": "/biblia/**",
+        "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }]
+      },
+      {
         "source": "/icons/**",
         "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }]
       },

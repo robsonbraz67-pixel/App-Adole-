@@ -437,7 +437,7 @@ export const ReportarProblemaModal = ({ onClose }: { onClose: () => void }) => {
 /* ===== VERSÍCULOS CLICÁVEIS ===== */
 // Toda referência que já aparece escrita na lição ("Leia Romanos 12:5") vira um
 // toque que abre a passagem ali mesmo — sem sair do estudo, sem trocar de app.
-// A leitura fica guardada no aparelho, então abrir de novo funciona sem internet.
+// Os livros citados na lição ficam guardados no aparelho (ver versos.ts).
 const useVerso = (referencia: string) => {
   const [verso, setVerso] = useState<Verso | null>(null);
   const [erro, setErro] = useState('');
@@ -468,13 +468,13 @@ const VersoModal = ({ referencia, onClose }: { referencia: string; onClose: () =
         {erro && (
           <div style={{fontSize:14,color:'var(--txt2)',lineHeight:1.6}}>
             {erro}
-            <div style={{fontSize:12,color:'var(--mut)',marginTop:8}}>Na primeira vez esta passagem precisa de internet. Depois disso ela abre offline.</div>
+            <div style={{fontSize:12,color:'var(--mut)',marginTop:8}}>Conecte-se uma vez à internet: os versículos da lição ficam guardados e abrem offline.</div>
           </div>
         )}
         {verso && (
           <>
             <div style={{fontSize:16,fontStyle:'italic',lineHeight:1.7,color:'var(--txt2)',fontFamily:'Lora,Georgia,serif'}}>"{verso.texto}"</div>
-            <div style={{fontSize:11,color:'var(--mut)',marginTop:12}}>João Ferreira de Almeida · domínio público</div>
+            <div style={{fontSize:11,color:'var(--mut)',marginTop:12}}>Bíblia Livre · CC BY 3.0 BR</div>
           </>
         )}
         <button className="btn btn-ghost" onClick={onClose} style={{marginTop:16}}>Fechar</button>
@@ -784,6 +784,7 @@ export const TirinhaDoDia = ({ imagem }: { imagem: { src: string; alt: string; d
   const [zoom, setZoom] = useState<{ src: string; alt: string; larga: boolean } | null>(null);
   const quadros = (imagem.quadros || []).filter(q => q?.src);
   const temQuadros = quadros.filter(q => !q.faixa).length > 1;
+  const nome = temQuadros ? 'tirinha' : 'imagem'; // ilustração única não é tirinha
   const [inteira, setInteira] = useState(!temQuadros);
   const [atual, setAtual] = useState(0);
   const trilhoRef = useRef<HTMLDivElement>(null);
@@ -830,7 +831,7 @@ export const TirinhaDoDia = ({ imagem }: { imagem: { src: string; alt: string; d
         <div style={{border:'1.5px solid var(--panel-border)', borderRadius:14, overflow:'hidden', background:'#fff'}}>
           {!inteira && faixasTopo.length > 0 && <div style={{padding:'8px 8px 0'}}>{faixasTopo.map((q, i) => imgFaixa(q, `t${i}`))}</div>}
           {inteira ? (
-            <button type="button" onClick={() => setZoom({ src: imagem.src, alt: imagem.alt, larga: true })} aria-label="Ampliar a tirinha"
+            <button type="button" onClick={() => setZoom({ src: imagem.src, alt: imagem.alt, larga: temQuadros })} aria-label={`Ampliar a ${nome}`}
               style={{display:'block', width:'100%', padding:0, border:'none', background:'#fff', cursor:'zoom-in'}}>
               <img src={urlPublica(imagem.src)} alt={imagem.alt} onError={() => setFalhou(true)} style={{display:'block', width:'100%', height:'auto'}} />
             </button>
@@ -866,7 +867,7 @@ export const TirinhaDoDia = ({ imagem }: { imagem: { src: string; alt: string; d
               <span style={{fontSize:11, color:'var(--mut)', marginLeft:4}}>{atual + 1}/{paineis.length} · deslize ↔</span>
             </div>
           ) : (
-            <span style={{fontSize:11, color:'var(--mut)'}}>🔍 Toque na tirinha para ampliar</span>
+            <span style={{fontSize:11, color:'var(--mut)'}}>🔍 Toque na {nome} para ampliar</span>
           )}
           {temQuadros && (
             <button type="button" className="btn btn-ghost btn-sm" style={{width:'auto', fontSize:12, padding:'4px 10px', minHeight:0}}
@@ -877,14 +878,14 @@ export const TirinhaDoDia = ({ imagem }: { imagem: { src: string; alt: string; d
         </div>
       )}
       <details open={falhou} style={{marginTop:10, background:'var(--panel-bg)', border:'1px solid var(--panel-border)', borderRadius:12, padding:'10px 14px'}}>
-        <summary style={{cursor:'pointer', fontWeight:800, fontSize:13, color:'var(--txt2)'}}>📖 {falhou ? 'A tirinha (a imagem não carregou)' : 'Ler a descrição da tirinha'}</summary>
+        <summary style={{cursor:'pointer', fontWeight:800, fontSize:13, color:'var(--txt2)'}}>📖 {falhou ? (temQuadros ? 'A tirinha (a imagem não carregou)' : 'A imagem não carregou: leia a descrição') : `Ler a descrição da ${nome}`}</summary>
         <div style={{marginTop:10, fontSize:14, lineHeight:1.65, color:'var(--txt2)'}}>
           {/* Um parágrafo por quadro: a descrição vem corrida e fica ilegível num bloco só. */}
           {String(imagem.descricao || '').replace(/\s+(?=(?:\d+º quadro|Ideia central)\b)/g, '\n\n').split('\n\n').filter(Boolean).map((t, i) => <p key={i} style={{margin:'0 0 10px'}}>{t}</p>)}
         </div>
       </details>
       {zoom && createPortal(
-        <div role="dialog" aria-label="Tirinha ampliada" onClick={() => setZoom(null)}
+        <div role="dialog" aria-label={temQuadros ? 'Tirinha ampliada' : 'Imagem ampliada'} onClick={() => setZoom(null)}
           style={{position:'fixed', inset:0, zIndex:10000, background:'rgba(0,0,0,.92)', display:'flex', flexDirection:'column'}}>
           <div style={{padding:'12px 16px', display:'flex', justifyContent:'space-between', alignItems:'center', color:'#fff', fontSize:13, fontWeight:700}}>
             <span>{zoom.larga ? '↔️ Arraste para o lado' : '🤏 Use dois dedos para aproximar'}</span>
@@ -1544,7 +1545,7 @@ export const Quiz = ({ dia, onDone, onBack, liberado }: any) => {
 // Lembrete de oração no fim do quiz: o estudo termina conversando com Deus, e
 // não no placar. A passagem gira por dia para não virar papel de parede, e o
 // texto vem da mesma fonte dos versos da lição (nada é escrito à mão aqui).
-const VERSOS_ORACAO = [
+export const VERSOS_ORACAO = [
   'Filipenses 4:6-7',
   '1 Tessalonicenses 5:17',
   'Mateus 6:6',
