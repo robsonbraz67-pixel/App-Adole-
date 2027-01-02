@@ -22,8 +22,8 @@ describe('histórico de temporadas encerradas', () => {
   it('estudo, quiz e trilha do aluno (getTrackLessons) nunca enxergam o histórico', async () => {
     for (const t of TRILHAS) {
       const atuais = await loadTrackLessons(t);
-      // O teen guarda duas temporadas: "Livro Aberto" e "Antes e Depois".
-      expect(atuais.length).toBe(t === 'teen' ? 26 : 13);
+      // Teen e adulto guardam duas temporadas (a do 4º tri de 2026 e a do 1º tri de 2027).
+      expect(atuais.length).toBe(t === 'teen' || t === 'adult' ? 26 : 13);
       expect(getTrackLessons(t).some((l: any) => l.historico)).toBe(false);
       for (const l of atuais) expect(l.dias.every((d: any) => d.conteudo && d.perguntas?.length)).toBe(true);
     }
