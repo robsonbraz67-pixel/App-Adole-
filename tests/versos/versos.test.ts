@@ -21,6 +21,11 @@ describe('versículos', () => {
     for (const r of refs) await buscarVerso(r).catch(() => falhas.push(r));
     expect(falhas).toEqual([]);
   });
+  it('não engole o número do livro seguinte numa lista', () => {
+    const refs = partirEmVersos('Leia Mateus 24:30, 1 Tessalonicenses 4:15-17 e Daniel 7:9, 10, 13.')
+      .flatMap(p => p.tipo === 'ref' ? [p.ref] : []);
+    expect(refs).toEqual(['Mateus 24:30', '1 Tessalonicenses 4:15-17', 'Daniel 7:9,10,13']);
+  });
   it('abre verso, intervalo, lista e livro numerado', async () => {
     expect((await buscarVerso('João 3:16')).texto).toMatch(/^Porque Deus amou/);
     expect((await buscarVerso('1 João 4:8')).texto).toContain('Deus é amor');

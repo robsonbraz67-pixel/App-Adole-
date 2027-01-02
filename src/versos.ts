@@ -80,9 +80,13 @@ const LIVROS: Livro[] = [
 //
 // Sem lookbehind de propósito: iPhone antigo (Safari < 16.4) não entende, e um
 // erro de sintaxe aqui quebraria o app inteiro na hora de importar o módulo.
+//
+// Na lista, um número seguido de livro numerado é o começo da PRÓXIMA
+// referência, não mais um versículo ("Mateus 24:30, 1 Tessalonicenses 4:15").
+const LIVRO_NUMERADO = '[123]\\s*(?:' + LIVROS.filter(l => l.numerado).map(l => l.re).join('|') + ')';
 const RE_REFERENCIA = new RegExp(
   '(?:([123]|III|II|I)\\s*)?(' + LIVROS.map(l => l.re).join('|') + ')' +
-  '\\s+(\\d{1,3}):(\\d{1,3}(?:\\s*[-–]\\s*\\d{1,3})?(?:\\s*,\\s*\\d{1,3}(?:\\s*[-–]\\s*\\d{1,3})?)*)',
+  '\\s+(\\d{1,3}):(\\d{1,3}(?:\\s*[-–]\\s*\\d{1,3})?(?:\\s*,\\s*(?!' + LIVRO_NUMERADO + ')\\d{1,3}(?:\\s*[-–]\\s*\\d{1,3})?)*)',
   'g',
 );
 
